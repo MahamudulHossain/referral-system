@@ -6,3 +6,65 @@ datasource db {
   provider = "sqlite"
   url      = env("DATABASE_URL")
 }
+
+enum ReferralStatus {
+  PENDING
+  PROCESSING
+  ACCEPTED
+  REJECTED
+  FAILED
+}
+
+enum ReferralPriority {
+  URGENT
+  ROUTINE
+}
+
+enum ReferralEventType {
+  CREATED
+  CLAIMED
+  ACCEPTED
+  REJECTED
+  FAILED
+  RETRIED
+  RECOVERED
+}
+
+model Referral {
+  id String @id @default(cuid())
+
+  patientName String
+  clinicId    String
+
+  priority ReferralPriority
+  status   ReferralStatus   @default(PENDING)
+
+  workerId            String?
+  processingStartedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  history ReferralEvent[]
+
+  @@index([status])
+  @@index([priority])
+  @@index([clinicId])
+  @@index([status, priority])
+  @@index([status, createdAt])
+}
+
+model ReferralEvent {
+  id String @id @default(cuid())
+
+  referralId String
+  referral   Referral @relation(fields: [referralId], references: [id], onDelete: Cascade)
+
+  type ReferralEventType
+
+  message String?
+
+  createdAt DateTime @default(now())
+
+  @@index([referralId])
+}
