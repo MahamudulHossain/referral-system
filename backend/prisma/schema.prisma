@@ -34,7 +34,7 @@ model Referral {
   id String @id @default(cuid())
 
   patientName String
-  clinicId    String
+  clinicName  String
 
   priority ReferralPriority
   status   ReferralStatus   @default(PENDING)
@@ -49,7 +49,7 @@ model Referral {
 
   @@index([status])
   @@index([priority])
-  @@index([clinicId])
+  @@index([clinicName])
   @@index([status, priority])
   @@index([status, createdAt])
 }

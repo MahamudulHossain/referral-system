@@ -2,7 +2,7 @@
 CREATE TABLE "Referral" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "patientName" TEXT NOT NULL,
-    "clinicId" TEXT NOT NULL,
+    "clinicName" TEXT NOT NULL,
     "priority" TEXT NOT NULL,
     "status" TEXT NOT NULL DEFAULT 'PENDING',
     "workerId" TEXT,
@@ -28,7 +28,7 @@ CREATE INDEX "Referral_status_idx" ON "Referral"("status");
 CREATE INDEX "Referral_priority_idx" ON "Referral"("priority");
 
 -- CreateIndex
-CREATE INDEX "Referral_clinicId_idx" ON "Referral"("clinicId");
+CREATE INDEX "Referral_clinicName_idx" ON "Referral"("clinicName");
 
 -- CreateIndex
 CREATE INDEX "Referral_status_priority_idx" ON "Referral"("status", "priority");
