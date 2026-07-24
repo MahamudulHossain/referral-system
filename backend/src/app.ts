@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import { errorHandler } from "./middleware/errorHandler";
 
 const app = express();
 
@@ -13,5 +14,6 @@ app.get("/", (_, res) => {
         message: "Referral Queue API Running",
     });
 });
+app.use(errorHandler);
 
 export default app;
