@@ -1,13 +1,15 @@
-import { Request, Response, NextFunction } from "express";
+import { RequestHandler } from "express";
 
-type AsyncHandler = (
-    req: Request,
-    res: Response,
-    next: NextFunction
-) => Promise<unknown>;
-
-export const asyncHandler =
-    (fn: AsyncHandler) =>
-        (req: Request, res: Response, next: NextFunction) => {
-            Promise.resolve(fn(req, res, next)).catch(next);
-        };
+export const asyncHandler = <
+    P = any,
+    ResBody = any,
+    ReqBody = any,
+    ReqQuery = any,
+    Locals extends Record<string, any> = Record<string, any>
+>(
+    handler: RequestHandler<P, ResBody, ReqBody, ReqQuery, Locals>
+): RequestHandler<P, ResBody, ReqBody, ReqQuery, Locals> => {
+    return (req, res, next) => {
+        Promise.resolve(handler(req, res, next)).catch(next);
+    };
+};
