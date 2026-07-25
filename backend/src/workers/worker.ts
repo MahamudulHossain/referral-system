@@ -1,6 +1,7 @@
 import {
     Referral,
     ReferralStatus,
+    ReferralEventType
 } from "@prisma/client";
 import prisma from "../lib/prisma";
 import {
@@ -15,6 +16,8 @@ const POLL_INTERVAL = 2000;
 const MAX_RETRIES = 3;
 const RETRY_DELAY = 1000;
 const TIMEOUT_RECONCILIATION_DELAY = 8000;
+// R6
+const PROCESSING_TIMEOUT = TIMEOUT_RECONCILIATION_DELAY;
 
 const sleep = (ms: number) =>
     new Promise((resolve) => setTimeout(resolve, ms));
@@ -40,17 +43,27 @@ async function processWithRetry(referral: Referral) {
                     `Referral ${referral.id}: max retries reached, returning to queue`
                 );
 
-                await prisma.referral.updateMany({
-                    where: {
-                        id: referral.id,
-                        status: ReferralStatus.PROCESSING,
-                    },
-                    data: {
-                        status: ReferralStatus.PENDING,
-                        workerId: null,
-                        processingStartedAt: null,
-                    },
-                });
+                await prisma.$transaction([
+                    prisma.referral.updateMany({
+                        where: {
+                            id: referral.id,
+                            status: ReferralStatus.PROCESSING,
+                        },
+                        data: {
+                            status: ReferralStatus.PENDING,
+                            workerId: null,
+                            processingStartedAt: null,
+                        },
+                    }),
+
+                    prisma.referralEvent.create({
+                        data: {
+                            referralId: referral.id,
+                            type: ReferralEventType.RETRIED,
+                            message: "Referral returned to queue",
+                        },
+                    }),
+                ]);
 
                 return;
             }
@@ -64,17 +77,27 @@ async function processWithRetry(referral: Referral) {
 
                 await sleep(TIMEOUT_RECONCILIATION_DELAY);
 
-                await prisma.referral.updateMany({
-                    where: {
-                        id: referral.id,
-                        status: ReferralStatus.PROCESSING,
-                    },
-                    data: {
-                        status: ReferralStatus.PENDING,
-                        workerId: null,
-                        processingStartedAt: null,
-                    },
-                });
+                await prisma.$transaction([
+                    prisma.referral.updateMany({
+                        where: {
+                            id: referral.id,
+                            status: ReferralStatus.PROCESSING,
+                        },
+                        data: {
+                            status: ReferralStatus.PENDING,
+                            workerId: null,
+                            processingStartedAt: null,
+                        },
+                    }),
+
+                    prisma.referralEvent.create({
+                        data: {
+                            referralId: referral.id,
+                            type: ReferralEventType.RETRIED,
+                            message: "Referral returned to queue",
+                        },
+                    }),
+                ]);
 
                 return;
             }
@@ -85,21 +108,80 @@ async function processWithRetry(referral: Referral) {
                 error
             );
 
-            await prisma.referral.updateMany({
-                where: {
-                    id: referral.id,
-                    status: ReferralStatus.PROCESSING,
-                },
-                data: {
-                    status: ReferralStatus.PENDING,
-                    workerId: null,
-                    processingStartedAt: null,
-                },
-            });
+            await prisma.$transaction([
+                prisma.referral.updateMany({
+                    where: {
+                        id: referral.id,
+                        status: ReferralStatus.PROCESSING,
+                    },
+                    data: {
+                        status: ReferralStatus.PENDING,
+                        workerId: null,
+                        processingStartedAt: null,
+                    },
+                }),
+
+                prisma.referralEvent.create({
+                    data: {
+                        referralId: referral.id,
+                        type: ReferralEventType.RETRIED,
+                        message: "Referral returned to queue after unexpected error",
+                    },
+                }),
+            ]);
 
             return;
         }
     }
+}
+
+async function recoverStaleReferrals() {
+    const staleBefore = new Date(Date.now() - PROCESSING_TIMEOUT);
+
+    const staleReferrals = await prisma.referral.findMany({
+        where: {
+            status: ReferralStatus.PROCESSING,
+            processingStartedAt: {
+                lt: staleBefore,
+            },
+        },
+        select: {
+            id: true,
+        },
+    });
+
+    if (staleReferrals.length === 0) {
+        return;
+    }
+
+    const ids = staleReferrals.map((r) => r.id);
+
+    await prisma.$transaction([
+        prisma.referral.updateMany({
+            where: {
+                id: {
+                    in: ids,
+                },
+            },
+            data: {
+                status: ReferralStatus.PENDING,
+                workerId: null,
+                processingStartedAt: null,
+            },
+        }),
+
+        prisma.referralEvent.createMany({
+            data: ids.map((id) => ({
+                referralId: id,
+                type: ReferralEventType.RECOVERED,
+                message: "Recovered during worker startup",
+            })),
+        }),
+    ]);
+
+    console.log(
+        `Recovered ${ids.length} stale referral(s) back to PENDING`
+    );
 }
 
 async function processNextReferral() {
@@ -136,8 +218,16 @@ async function processNextReferral() {
     await processWithRetry(referral);
 }
 
-setInterval(() => {
-    processNextReferral().catch(console.error);
-}, POLL_INTERVAL);
+async function startWorker() {
+    console.log(`Worker ${WORKER_ID} starting...`);
 
-console.log(`Worker ${WORKER_ID} started...`);
+    await recoverStaleReferrals();
+
+    console.log(`Worker ${WORKER_ID} ready.`);
+
+    setInterval(() => {
+        processNextReferral().catch(console.error);
+    }, POLL_INTERVAL);
+}
+
+startWorker().catch(console.error);
