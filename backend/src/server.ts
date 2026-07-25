@@ -1,10 +1,10 @@
 import dotenv from "dotenv";
-import app from "./app";
+import { httpServer } from "./app";
 
 dotenv.config();
 
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, () => {
+httpServer.listen(PORT, () => {
     console.log(`🚀 Server running on http://localhost:${PORT}`);
 });

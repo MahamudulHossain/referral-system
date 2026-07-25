@@ -10,6 +10,7 @@ import {
 } from "./eligibility-stub";
 import { processReferral } from "./processor";
 import { scheduler } from "./scheduler";
+import { broadcastReferral } from "../lib/socket";
 
 const WORKER_ID = process.env.WORKER_ID ?? "worker-1";
 const POLL_INTERVAL = 2000;
@@ -65,6 +66,14 @@ async function processWithRetry(referral: Referral) {
                     }),
                 ]);
 
+                const updatedReferral = await prisma.referral.findUnique({
+                    where: { id: referral.id },
+                });
+
+                if (updatedReferral) {
+                    broadcastReferral(updatedReferral);
+                }
+
                 return;
             }
 
@@ -99,6 +108,14 @@ async function processWithRetry(referral: Referral) {
                     }),
                 ]);
 
+                const updatedReferral = await prisma.referral.findUnique({
+                    where: { id: referral.id },
+                });
+
+                if (updatedReferral) {
+                    broadcastReferral(updatedReferral);
+                }
+
                 return;
             }
 
@@ -129,6 +146,14 @@ async function processWithRetry(referral: Referral) {
                     },
                 }),
             ]);
+
+            const updatedReferral = await prisma.referral.findUnique({
+                where: { id: referral.id },
+            });
+
+            if (updatedReferral) {
+                broadcastReferral(updatedReferral);
+            }
 
             return;
         }
@@ -179,6 +204,18 @@ async function recoverStaleReferrals() {
         }),
     ]);
 
+    const recoveredReferrals = await prisma.referral.findMany({
+        where: {
+            id: {
+                in: ids,
+            },
+        },
+    });
+
+    recoveredReferrals.forEach((referral) => {
+        broadcastReferral(referral);
+    });
+
     console.log(
         `Recovered ${ids.length} stale referral(s) back to PENDING`
     );
@@ -208,7 +245,16 @@ async function processNextReferral() {
             return null;
         }
 
-        return nextReferral;
+        const processingReferral = {
+            ...nextReferral,
+            status: ReferralStatus.PROCESSING,
+            workerId: WORKER_ID,
+            processingStartedAt: new Date(),
+        };
+
+        broadcastReferral(processingReferral);
+
+        return processingReferral;
     });
 
     if (!referral) {
