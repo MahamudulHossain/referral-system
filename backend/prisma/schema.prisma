@@ -35,6 +35,7 @@ model Referral {
 
   patientName String
   clinicName  String
+  serviceType String
 
   priority ReferralPriority
   status   ReferralStatus   @default(PENDING)

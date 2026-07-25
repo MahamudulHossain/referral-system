@@ -3,6 +3,7 @@ CREATE TABLE "Referral" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "patientName" TEXT NOT NULL,
     "clinicName" TEXT NOT NULL,
+    "serviceType" TEXT NOT NULL,
     "priority" TEXT NOT NULL,
     "status" TEXT NOT NULL DEFAULT 'PENDING',
     "workerId" TEXT,

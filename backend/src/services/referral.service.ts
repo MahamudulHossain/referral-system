@@ -9,6 +9,7 @@ async function createReferral(data: CreateReferralInput) {
             data: {
                 patientName: data.patientName,
                 clinicName: data.clinicName,
+                serviceType: data.serviceType,
                 priority: data.priority,
             },
         });

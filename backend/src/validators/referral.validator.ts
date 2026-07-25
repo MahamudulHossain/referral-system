@@ -12,6 +12,11 @@ export const createReferralSchema = z.object({
         .trim()
         .min(1, "Clinic name is required"),
 
+    serviceType: z
+        .string()
+        .trim()
+        .min(1, "Service type is required"),
+
     priority: z.enum(ReferralPriority),
 });
 export type CreateReferralInput = z.infer<typeof createReferralSchema>;
