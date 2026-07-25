@@ -17,9 +17,10 @@ export async function processReferral(referral: Referral) {
         ? ReferralStatus.ACCEPTED
         : ReferralStatus.REJECTED;
 
-    await prisma.referral.update({
+    const updated = await prisma.referral.updateMany({
         where: {
             id: referral.id,
+            status: ReferralStatus.PROCESSING,
         },
         data: {
             status,
@@ -27,6 +28,10 @@ export async function processReferral(referral: Referral) {
             processingStartedAt: null,
         },
     });
+
+    if (updated.count === 0) {
+        return;
+    }
 
     await prisma.referralEvent.create({
         data: {
