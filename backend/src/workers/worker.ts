@@ -245,21 +245,19 @@ async function processNextReferral() {
             return null;
         }
 
-        const processingReferral = {
+        return {
             ...nextReferral,
             status: ReferralStatus.PROCESSING,
             workerId: WORKER_ID,
             processingStartedAt: new Date(),
         };
-
-        await notifyReferralUpdated(nextReferral.id);
-
-        return processingReferral;
     });
 
     if (!referral) {
         return;
     }
+
+    await notifyReferralUpdated(referral.id);
 
     await processWithRetry(referral);
 }
