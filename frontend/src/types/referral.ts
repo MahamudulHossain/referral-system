@@ -1,15 +1,20 @@
 export type ReferralStatus =
     | "PENDING"
     | "PROCESSING"
-    | "COMPLETED"
+    | "ACCEPTED"
+    | "REJECTED"
     | "FAILED";
+
+export type Priority =
+    | "URGENT"
+    | "ROUTINE";
 
 export interface Referral {
     id: string;
     patientName: string;
     clinicName: string;
     serviceType: string;
-    priority: string;
+    priority: Priority;
     status: ReferralStatus;
     createdAt: string;
     updatedAt: string;

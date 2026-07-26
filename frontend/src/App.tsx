@@ -1,13 +1,56 @@
+import FilterBar from "./components/FilterBar";
+import ReferralList from "./components/ReferralList";
+import { useReferrals } from "./hooks/useReferrals";
 
 function App() {
+  const {
+    loading,
+    error,
+
+    filteredReferrals,
+
+    clinics,
+
+    clinicFilter,
+    statusFilter,
+
+    setClinicFilter,
+    setStatusFilter,
+  } = useReferrals();
+
+  if (loading)
+    return (
+      <div className="p-8 text-center">
+        Loading referrals...
+      </div>
+    );
+
+  if (error)
+    return (
+      <div className="p-8 text-center text-red-600">
+        {error}
+      </div>
+    );
 
   return (
-    <div className="min-h-screen bg-slate-100">
-      <h1 className="text-3xl font-bold p-8">
+    <main className="min-h-screen bg-slate-100 p-8">
+      <h1 className="text-3xl font-bold mb-6">
         Referral Dashboard
       </h1>
-    </div>
-  )
+
+      <FilterBar
+        clinics={clinics}
+        clinicFilter={clinicFilter}
+        statusFilter={statusFilter}
+        onClinicChange={setClinicFilter}
+        onStatusChange={setStatusFilter}
+      />
+
+      <ReferralList
+        referrals={filteredReferrals}
+      />
+    </main>
+  );
 }
 
-export default App
+export default App;
