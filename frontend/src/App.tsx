@@ -1,27 +1,13 @@
-import FilterBar from "./components/FilterBar";
-import ReferralList from "./components/ReferralList";
-import { useReferrals } from "./hooks/useReferrals";
-import { useSocket } from "./hooks/useSocket";
 
+import { useReferrals } from "./hooks/useReferrals";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import Dashboard from "./pages/Dashboard";
+import NewReferral from "./pages/NewReferral";
 function App() {
   const {
     loading,
     error,
-
-    filteredReferrals,
-
-    clinics,
-
-    clinicFilter,
-    statusFilter,
-
-    setClinicFilter,
-    setStatusFilter,
-
-    updateReferral,
   } = useReferrals();
-
-  useSocket(updateReferral);
 
   if (loading)
     return (
@@ -38,23 +24,12 @@ function App() {
     );
 
   return (
-    <main className="min-h-screen bg-slate-100 p-8">
-      <h1 className="text-3xl font-bold mb-6">
-        Referral Dashboard
-      </h1>
-
-      <FilterBar
-        clinics={clinics}
-        clinicFilter={clinicFilter}
-        statusFilter={statusFilter}
-        onClinicChange={setClinicFilter}
-        onStatusChange={setStatusFilter}
-      />
-
-      <ReferralList
-        referrals={filteredReferrals}
-      />
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/referrals/new" element={<NewReferral />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
 

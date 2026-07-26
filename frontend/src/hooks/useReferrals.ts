@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { getReferrals } from "../api/referrals";
+import { getReferrals } from "../services/referralApi";
 import type { Referral, ReferralStatus } from "../types/referral";
 
 export function useReferrals() {

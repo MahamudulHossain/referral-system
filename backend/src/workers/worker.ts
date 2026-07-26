@@ -222,7 +222,9 @@ async function recoverStaleReferrals() {
 }
 
 async function processNextReferral() {
+
     const referral = await prisma.$transaction(async (tx) => {
+
         const nextReferral = await scheduler.getNextReferral(tx);
 
         if (!nextReferral) {
@@ -242,6 +244,7 @@ async function processNextReferral() {
         });
 
         if (claimed.count === 0) {
+
             return null;
         }
 
