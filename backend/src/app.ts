@@ -5,6 +5,7 @@ import referralRoutes from "./routes/referral.routes";
 import { createServer } from "http";
 import { Server } from "socket.io";
 import { setSocket } from "./lib/socket";
+import internalRoutes from "./routes/internal.routes";
 
 const app = express();
 const httpServer = createServer(app);
@@ -12,7 +13,7 @@ const httpServer = createServer(app);
 
 const io = new Server(httpServer, {
     cors: {
-        origin: "*",
+        origin: "http://localhost:5173",
     },
 });
 
@@ -29,6 +30,8 @@ io.on("connection", (socket) => {
 // Middlewares
 app.use(cors());
 app.use(express.json());
+
+app.use("/internal", internalRoutes);
 
 app.use("/api/referrals", referralRoutes);
 

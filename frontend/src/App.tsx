@@ -1,6 +1,7 @@
 import FilterBar from "./components/FilterBar";
 import ReferralList from "./components/ReferralList";
 import { useReferrals } from "./hooks/useReferrals";
+import { useSocket } from "./hooks/useSocket";
 
 function App() {
   const {
@@ -16,7 +17,11 @@ function App() {
 
     setClinicFilter,
     setStatusFilter,
+
+    updateReferral,
   } = useReferrals();
+
+  useSocket(updateReferral);
 
   if (loading)
     return (

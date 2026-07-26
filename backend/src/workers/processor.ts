@@ -1,7 +1,7 @@
 import { Referral, ReferralStatus } from "@prisma/client";
 import prisma from "../lib/prisma";
 import { runEligibilityCheck } from "./eligibility";
-import { broadcastReferral } from "../lib/socket";
+import { notifyReferralUpdated } from "../lib/broadcast";
 
 export async function processReferral(referral: Referral) {
     const result = await runEligibilityCheck(
@@ -47,7 +47,7 @@ export async function processReferral(referral: Referral) {
     });
 
     if (updatedReferral) {
-        broadcastReferral(updatedReferral);
+        await notifyReferralUpdated(updatedReferral.id);
     }
 
     return status;

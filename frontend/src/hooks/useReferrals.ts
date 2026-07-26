@@ -54,11 +54,20 @@ export function useReferrals() {
 
     // Update referral
     function updateReferral(updated: Referral) {
-        setReferrals((current) =>
-            current.map((r) =>
-                r.id === updated.id ? updated : r
-            )
-        );
+        setReferrals((current) => {
+            const index = current.findIndex(
+                (r) => r.id === updated.id
+            );
+
+            if (index === -1) {
+                return [updated, ...current];
+            }
+
+            const next = [...current];
+            next[index] = updated;
+
+            return next;
+        });
     }
 
     return {

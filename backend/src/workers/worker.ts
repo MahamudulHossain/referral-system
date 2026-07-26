@@ -10,7 +10,7 @@ import {
 } from "./eligibility-stub";
 import { processReferral } from "./processor";
 import { scheduler } from "./scheduler";
-import { broadcastReferral } from "../lib/socket";
+import { notifyReferralUpdated } from "../lib/broadcast";
 
 const WORKER_ID = process.env.WORKER_ID ?? "worker-1";
 const POLL_INTERVAL = 2000;
@@ -71,7 +71,7 @@ async function processWithRetry(referral: Referral) {
                 });
 
                 if (updatedReferral) {
-                    broadcastReferral(updatedReferral);
+                    await notifyReferralUpdated(updatedReferral.id);
                 }
 
                 return;
@@ -113,7 +113,7 @@ async function processWithRetry(referral: Referral) {
                 });
 
                 if (updatedReferral) {
-                    broadcastReferral(updatedReferral);
+                    await notifyReferralUpdated(updatedReferral.id);
                 }
 
                 return;
@@ -152,7 +152,7 @@ async function processWithRetry(referral: Referral) {
             });
 
             if (updatedReferral) {
-                broadcastReferral(updatedReferral);
+                await notifyReferralUpdated(updatedReferral.id);
             }
 
             return;
@@ -212,9 +212,9 @@ async function recoverStaleReferrals() {
         },
     });
 
-    recoveredReferrals.forEach((referral) => {
-        broadcastReferral(referral);
-    });
+    for (const referral of recoveredReferrals) {
+        await notifyReferralUpdated(referral.id);
+    }
 
     console.log(
         `Recovered ${ids.length} stale referral(s) back to PENDING`
@@ -252,7 +252,7 @@ async function processNextReferral() {
             processingStartedAt: new Date(),
         };
 
-        broadcastReferral(processingReferral);
+        await notifyReferralUpdated(nextReferral.id);
 
         return processingReferral;
     });
