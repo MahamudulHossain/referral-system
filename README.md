@@ -38,6 +38,12 @@ cd backend
 npm install
 ```
 
+Create a `.env` file:
+
+```bash
+cp .env.example .env
+```
+
 Create the database:
 
 ```bash
