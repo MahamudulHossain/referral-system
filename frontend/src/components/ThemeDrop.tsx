@@ -282,8 +282,10 @@ export default function ThemeDrop({ centerX, centerY, targetTheme, onFinish }: P
     return () => clearTimeout(timeout);
   }, [centerX, centerY, onFinish]);
 
+  const bgColor = targetTheme === "dark" ? "#111827" : "#f8fafc";
+
   return (
-    <div className="theme-drop-overlay" style={{ colorScheme: targetTheme }}>
+    <div className="theme-drop-overlay" style={{ colorScheme: targetTheme, "--background-color-base": bgColor } as React.CSSProperties}>
       <canvas ref={canvasRef} className="theme-water" aria-hidden="true" />
       <div
         ref={dropRef}
