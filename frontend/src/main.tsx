@@ -10,3 +10,8 @@ createRoot(document.getElementById('root')!).render(
     </ThemeProvider>
   </StrictMode>,
 )
+
+// grain overlay
+const grain = document.createElement('div');
+grain.className = 'sk-grain';
+document.body.appendChild(grain);

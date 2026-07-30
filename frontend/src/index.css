@@ -2,8 +2,87 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+:root {
+  --ink: oklch(0.2 0.01 260);
+  --ink-faint: oklch(0.2 0.01 260 / 0.35);
+}
+
+.dark {
+  --ink: oklch(0.85 0.01 260);
+  --ink-faint: oklch(0.85 0.01 260 / 0.25);
+}
+
 body {
   margin: 0;
   font-family: Inter, system-ui, sans-serif;
   background: #f8fafc;
+}
+
+/* --- sketch grain texture --- */
+.sk-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  opacity: 0.13;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.dark .sk-grain {
+  opacity: 0.16;
+  mix-blend-mode: screen;
+}
+
+/* --- sketch box (double rough border) --- */
+.sk-box {
+  position: relative;
+}
+
+.sk-box::before,
+.sk-box::after {
+  content: "";
+  border-radius: inherit;
+  border: 1.5px solid var(--ink);
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+}
+
+.sk-box::before {
+  filter: url(#sk-rough-1);
+}
+
+.sk-box::after {
+  border-width: 1.2px;
+  border-color: var(--ink-faint);
+  filter: url(#sk-rough-2);
+  inset: -3px 2px 1px -3px;
+}
+
+/* --- sketch ink (fill with rough texture) --- */
+.sk-ink {
+  filter: url(#sk-rough-1);
+  background: var(--ink);
+}
+
+/* --- draw animations --- */
+@keyframes sk-draw-down {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes sk-draw-right {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.sk-draw-v {
+  animation: sk-draw-down 0.9s ease-out var(--sk-draw-delay, 0s) both;
+  transform-origin: top center;
+}
+
+.sk-draw-h {
+  animation: sk-draw-right 0.6s ease-out var(--sk-draw-delay, 0s) both;
+  transform-origin: left center;
 }

@@ -19,7 +19,7 @@ const priorityColors = {
 
 export default function ReferralCard({ referral }: Props) {
     return (
-        <div className="rounded-lg bg-white shadow p-5 dark:bg-gray-800">
+        <div className="sk-box rounded-lg bg-white shadow-sm p-5 dark:bg-gray-800">
             <div className="flex justify-between items-start">
                 <div>
                     <h2 className="text-lg font-semibold dark:text-white">
