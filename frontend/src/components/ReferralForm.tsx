@@ -45,7 +45,7 @@ export default function ReferralForm() {
             className="space-y-6"
         >
             <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
+                <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                     Patient Name
                 </label>
 
@@ -55,13 +55,13 @@ export default function ReferralForm() {
                     onChange={(e) =>
                         updateField("patientName", e.target.value)
                     }
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:border-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200"
                     placeholder="John Doe"
                 />
             </div>
 
             <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
+                <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                     Clinic Name
                 </label>
 
@@ -71,13 +71,13 @@ export default function ReferralForm() {
                     onChange={(e) =>
                         updateField("clinicName", e.target.value)
                     }
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:border-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200"
                     placeholder="City Medical Center"
                 />
             </div>
 
             <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
+                <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                     Service Type
                 </label>
 
@@ -87,17 +87,17 @@ export default function ReferralForm() {
                     onChange={(e) =>
                         updateField("serviceType", e.target.value)
                     }
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:border-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200"
                     placeholder="Cardiology"
                 />
             </div>
 
             <div>
-                <label className="mb-3 block text-sm font-medium text-gray-700">
+                <label className="mb-3 block text-sm font-medium text-gray-700 dark:text-gray-300">
                     Priority
                 </label>
 
-                <div className="flex gap-6">
+                <div className="flex gap-6 dark:text-gray-200">
                     <label className="flex items-center gap-2">
                         <input
                             type="radio"
@@ -136,7 +136,7 @@ export default function ReferralForm() {
                 <button
                     type="button"
                     onClick={() => navigate("/")}
-                    className="rounded-md border border-gray-300 px-4 py-2 hover:bg-gray-100"
+                    className="rounded-md border border-gray-300 px-4 py-2 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"
                 >
                     Cancel
                 </button>

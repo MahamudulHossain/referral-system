@@ -1,22 +1,24 @@
+
 import { useReferrals } from "./hooks/useReferrals";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Dashboard from "./pages/Dashboard";
 import NewReferral from "./pages/NewReferral";
-import Layout from "./components/Layout";
-
 function App() {
-  const { loading, error } = useReferrals();
+  const {
+    loading,
+    error,
+  } = useReferrals();
 
   if (loading)
     return (
-      <div className="p-8 text-center text-slate-500">
+      <div className="p-8 text-center dark:text-gray-200">
         Loading referrals...
       </div>
     );
 
   if (error)
     return (
-      <div className="p-8 text-center text-red-600">
+      <div className="p-8 text-center text-red-600 dark:text-red-400">
         {error}
       </div>
     );
@@ -24,10 +26,8 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route element={<Layout />}>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/referrals/new" element={<NewReferral />} />
-        </Route>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/referrals/new" element={<NewReferral />} />
       </Routes>
     </BrowserRouter>
   );
