@@ -1,6 +1,7 @@
 
 import { useReferrals } from "./hooks/useReferrals";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import Layout from "./components/Layout";
 import Dashboard from "./pages/Dashboard";
 import NewReferral from "./pages/NewReferral";
 function App() {
@@ -26,8 +27,10 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Dashboard />} />
-        <Route path="/referrals/new" element={<NewReferral />} />
+        <Route element={<Layout />}>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/referrals/new" element={<NewReferral />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   );
