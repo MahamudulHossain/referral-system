@@ -77,14 +77,16 @@ async function processWithRetry(referral: Referral) {
                 return;
             }
 
-            // Timeout does NOT mean provider didn't process the request.
-            // Wait before making the referral eligible for another attempt.
+            // A timeout does NOT mean the provider didn't process the request.
+            // Per the eligibility provider contract, a timed-out check has already
+            // been completed AND BILLED on the provider side. Requeuing the referral
+            // would re-invoke the check and BILL a second time for the same checkId
+            // (double billing), so instead of requeueing we mark the referral FAILED
+            // and leave it for manual reconciliation.
             if (error instanceof EligibilityTimeoutError) {
                 console.warn(
-                    `Referral ${referral.id}: eligibility check timed out. Waiting ${TIMEOUT_RECONCILIATION_DELAY / 1000}s before requeueing.`
+                    `Referral ${referral.id}: eligibility check timed out after being billed on the provider side. Marking FAILED for manual reconciliation.`
                 );
-
-                await sleep(TIMEOUT_RECONCILIATION_DELAY);
 
                 await prisma.$transaction([
                     prisma.referral.updateMany({
@@ -93,7 +95,7 @@ async function processWithRetry(referral: Referral) {
                             status: ReferralStatus.PROCESSING,
                         },
                         data: {
-                            status: ReferralStatus.PENDING,
+                            status: ReferralStatus.FAILED,
                             workerId: null,
                             processingStartedAt: null,
                         },
@@ -102,8 +104,9 @@ async function processWithRetry(referral: Referral) {
                     prisma.referralEvent.create({
                         data: {
                             referralId: referral.id,
-                            type: ReferralEventType.RETRIED,
-                            message: "Referral returned to queue",
+                            type: ReferralEventType.FAILED,
+                            message:
+                                "Eligibility check timed out after being billed; requires manual reconciliation",
                         },
                     }),
                 ]);
