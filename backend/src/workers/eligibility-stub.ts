@@ -50,6 +50,8 @@ export class ServiceUnavailableError extends Error {
 
 const LEDGER = "eligibility-billing.log";
 const attempts = new Map<string, number>();
+// keep track of which checks we've already billed
+// const billed = new Set<string>();
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -60,6 +62,8 @@ function hash(s: string): number {
 }
 
 function bill(req: ReferralCheckRequest, checkId: string, eligible: boolean) {
+    // if (billed.has(checkId)) return; // already charged for this check
+    // billed.add(checkId);
     appendFileSync(
         LEDGER,
         `${new Date().toISOString()} CHARGED patientRef=${req.patientRef} checkId=${checkId} eligible=${eligible}\n`
