@@ -10,6 +10,10 @@
  *    timeout. Assume every completed check costs money.
  *  - Calls can fail transiently (503) or time out. A timeout on your side does
  *    NOT mean the check failed on theirs.
+ *  - IDEMPOTENCY: send an `idempotencyKey` (e.g. the referral id) with every
+ *    request. The provider caches the result for that key and returns the SAME
+ *    response for duplicate requests WITHOUT processing them again — and thus
+ *    WITHOUT billing again. If no key is sent, each call is billed as before.
  *  - If you pass an `onStatusEvent` callback you will receive interim status
  *    events. Events may occasionally arrive LATE or DUPLICATED — after the
  *    promise has already resolved. Your state handling must tolerate this.
@@ -20,6 +24,9 @@ import { appendFileSync } from "fs";
 export interface ReferralCheckRequest {
     patientRef: string;
     serviceType: string;
+    /** Idempotency key — e.g. the referral id. Duplicate requests carrying the
+     *  same key reuse the stored result and are never billed a second time. */
+    idempotencyKey?: string;
 }
 
 export interface EligibilityResult {
@@ -50,8 +57,11 @@ export class ServiceUnavailableError extends Error {
 
 const LEDGER = "eligibility-billing.log";
 const attempts = new Map<string, number>();
-// keep track of which checks we've already billed
-// const billed = new Set<string>();
+
+// Idempotency store: idempotencyKey -> completed result.
+// Once a check is billed, its outcome is remembered under the caller's key so a
+// retry (e.g. after a client-side timeout) replays without a second charge.
+const results = new Map<string, EligibilityResult>();
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -62,8 +72,6 @@ function hash(s: string): number {
 }
 
 function bill(req: ReferralCheckRequest, checkId: string, eligible: boolean) {
-    // if (billed.has(checkId)) return; // already charged for this check
-    // billed.add(checkId);
     appendFileSync(
         LEDGER,
         `${new Date().toISOString()} CHARGED patientRef=${req.patientRef} checkId=${checkId} eligible=${eligible}\n`
@@ -77,6 +85,20 @@ export async function checkEligibility(
     req: ReferralCheckRequest,
     onStatusEvent?: (e: StatusEvent) => void
 ): Promise<EligibilityResult> {
+    // Idempotent replay: if this key already has a stored result, return it
+    // immediately — no re-processing and no second bill.
+    if (req.idempotencyKey) {
+        const cached = results.get(req.idempotencyKey);
+        if (cached) {
+            onStatusEvent?.({
+                patientRef: req.patientRef,
+                status: "completed",
+                emittedAt: new Date().toISOString(),
+            });
+            return cached;
+        }
+    }
+
     const attempt = (attempts.get(req.patientRef) ?? 0) + 1;
     attempts.set(req.patientRef, attempt);
 
@@ -103,16 +125,27 @@ export async function checkEligibility(
 
     await sleep(3000 + Math.random() * 3000);
 
+    const result: EligibilityResult = { checkId, eligible };
+
     // Refs ending in -T: the check SUCCEEDS (and is billed) on the provider
-    // side, but the first attempt times out on YOUR side.
+    // side, but the first attempt times out on YOUR side. The result is stored
+    // BEFORE throwing so that a retry carrying the same idempotency key gets the
+    // stored result via the replay above — without a second bill.
     if (req.patientRef.endsWith("-T") && attempt === 1) {
+        if (req.idempotencyKey) {
+            results.set(req.idempotencyKey, result);
+        }
         bill(req, checkId, eligible);
         throw new EligibilityTimeoutError(req.patientRef);
     }
 
-    bill(req, checkId, eligible);
+    // Persist the billed outcome under the idempotency key so any later
+    // duplicate of this logical request replays instead of re-charging.
+    if (req.idempotencyKey) {
+        results.set(req.idempotencyKey, result);
+    }
 
-    const result: EligibilityResult = { checkId, eligible };
+    bill(req, checkId, eligible);
 
     onStatusEvent?.({
         patientRef: req.patientRef,

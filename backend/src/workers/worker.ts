@@ -85,8 +85,10 @@ async function processWithRetry(referral: Referral) {
             // and leave it for manual reconciliation.
             if (error instanceof EligibilityTimeoutError) {
                 console.warn(
-                    `Referral ${referral.id}: eligibility check timed out after being billed on the provider side. Marking FAILED for manual reconciliation.`
+                    `Referral ${referral.id}: eligibility check timed out. Waiting ${TIMEOUT_RECONCILIATION_DELAY / 1000}s before requeueing.`
                 );
+
+                await sleep(TIMEOUT_RECONCILIATION_DELAY);
 
                 await prisma.$transaction([
                     prisma.referral.updateMany({
@@ -95,7 +97,7 @@ async function processWithRetry(referral: Referral) {
                             status: ReferralStatus.PROCESSING,
                         },
                         data: {
-                            status: ReferralStatus.FAILED,
+                            status: ReferralStatus.PENDING,
                             workerId: null,
                             processingStartedAt: null,
                         },
@@ -104,9 +106,8 @@ async function processWithRetry(referral: Referral) {
                     prisma.referralEvent.create({
                         data: {
                             referralId: referral.id,
-                            type: ReferralEventType.FAILED,
-                            message:
-                                "Eligibility check timed out after being billed; requires manual reconciliation",
+                            type: ReferralEventType.RETRIED,
+                            message: "Referral returned to queue",
                         },
                     }),
                 ]);
@@ -121,6 +122,7 @@ async function processWithRetry(referral: Referral) {
 
                 return;
             }
+
 
             // Unexpected error
             console.error(

@@ -8,6 +8,7 @@ export async function processReferral(referral: Referral) {
         {
             patientRef: referral.patientName,
             serviceType: referral.serviceType,
+            idempotencyKey: referral.id,
         },
         (event) => {
             console.log("Eligibility event:", event);
